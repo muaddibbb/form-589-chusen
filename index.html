@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>טופס בל/589 – דיווח מרכזי חוסן</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #003f87;
+  --blue-light: #dce8f7;
+  --border: #aaa;
+  --lbl: #dce8f7;
+  --font: 'Heebo', 'Arial Hebrew', Arial, sans-serif;
+}
+body { font-family: var(--font); font-size: 11.5px; color: #111; background: #ccc; direction: rtl; line-height: 1.5; }
+.controls { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; flex-direction: column; gap: 6px; }
+.btn { padding: 9px 18px; border: none; border-radius: 5px; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.btn-print { background: var(--blue); color: #fff; }
+.btn-pdf   { background: #1a56db; color: #fff; }
+.btn-clear { background: #777; color: #fff; }
+.btn:hover { opacity: .85; }
+.btn:disabled { opacity: .6; cursor: wait; }
+
+.page { width: 210mm; min-height: 297mm; margin: 20px auto; background: #fff; padding: 8mm 12mm 10mm 12mm; box-shadow: 0 3px 14px rgba(0,0,0,.3); position: relative; }
+
+/* Header */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 3px solid var(--blue); padding-bottom: 5px; margin-bottom: 6px; }
+.header-right { text-align: right; }
+.header-right .org { font-size: 13px; font-weight: 800; color: var(--blue); line-height: 1.3; }
+.header-right .dept { font-size: 10px; color: #333; }
+.header-center { text-align: center; flex: 1; padding: 0 10px; }
+.header-center .form-title { font-size: 17px; font-weight: 800; color: var(--blue); }
+.header-center .form-sub { font-size: 10px; color: #555; }
+.header-left { text-align: left; font-size: 9px; color: #777; white-space: nowrap; }
+.form-num { font-size: 10px; font-weight: 700; color: var(--blue); margin-top: 3px; }
+
+/* Section titles */
+.sec-title { background: var(--blue); color: #fff; padding: 4px 9px; font-weight: 700; font-size: 11.5px; margin-top: 5px; }
+
+/* Form table */
+.ftable { width: 100%; border-collapse: collapse; border: 1px solid var(--border); border-top: none; }
+.ftable td { border: 1px solid var(--border); padding: 2px 6px; vertical-align: middle; }
+.lbl { background: var(--lbl); font-weight: 600; font-size: 10px; word-break: keep-all; overflow-wrap: break-word; }
+.ftable input[type="text"], .ftable input[type="tel"], .ftable input[type="date"], .ftable select {
+  width: 100%; border: none; border-bottom: 1px solid #666; padding: 1px 2px;
+  font-family: var(--font); font-size: 11.5px; background: transparent; outline: none;
+}
+
+/* Yes/No rows */
+.yn-row { display: flex; align-items: baseline; gap: 0; padding: 3px 8px; border-bottom: 1px solid #e8e8e8; font-size: 11px; }
+.yn-row:last-child { border-bottom: none; }
+.yn-label { min-width: 210px; font-weight: 500; flex-shrink: 0; }
+.yn-radios { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+.yn-radios label { display: flex; align-items: center; gap: 3px; cursor: pointer; font-weight: 600; }
+.yn-detail { flex: 1; display: flex; align-items: center; gap: 5px; margin-right: 8px; }
+.yn-detail span { font-size: 10.5px; white-space: nowrap; }
+.yn-detail input { flex: 1; border: none; border-bottom: 1px solid #555; font-family: var(--font); font-size: 11px; outline: none; background: transparent; padding: 1px 2px; min-width: 0; }
+
+/* Severity rows */
+.sev-row { display: flex; align-items: baseline; gap: 0; padding: 3px 8px; border-bottom: 1px solid #e8e8e8; font-size: 11px; }
+.sev-row:last-child { border-bottom: none; }
+.sev-label { min-width: 175px; font-weight: 500; flex-shrink: 0; }
+.sev-radios { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.sev-radios label { display: flex; align-items: center; gap: 3px; cursor: pointer; }
+.sev-detail { flex: 1; display: flex; align-items: center; gap: 5px; margin-right: 6px; }
+.sev-detail span { font-size: 10px; white-space: nowrap; }
+.sev-detail input { flex: 1; border: none; border-bottom: 1px solid #555; font-family: var(--font); font-size: 11px; outline: none; background: transparent; padding: 1px 2px; min-width: 0; }
+
+/* Text areas */
+.ta-field { display: flex; flex-direction: column; padding: 3px 8px; border-bottom: 1px solid #e8e8e8; }
+.ta-field:last-child { border-bottom: none; }
+.ta-label { font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+.ta-field textarea {
+  width: 100%; border: none; border-bottom: 1px solid #555; font-family: var(--font);
+  font-size: 11px; outline: none; resize: none; background: transparent; line-height: 1.8; padding: 1px 0;
+}
+
+/* Inline text input */
+.inline-inp { border: none; border-bottom: 1px solid #555; font-family: var(--font); font-size: 11px; outline: none; background: transparent; padding: 1px 2px; }
+
+/* Sig section */
+.sig-row { display: flex; align-items: flex-end; gap: 20px; padding: 5px 8px; flex-wrap: wrap; }
+.sig-field { display: flex; flex-direction: column; gap: 2px; }
+.sig-field label { font-size: 10px; font-weight: 600; }
+.canvas-wrap { border: 1px solid #aaa; background: #fafafa; cursor: crosshair; }
+canvas { display: block; }
+.sig-clear { font-size: 9px; padding: 2px 6px; margin-top: 2px; background: #eee; border: 1px solid #ccc; border-radius: 2px; cursor: pointer; font-family: var(--font); }
+.date-field { display: flex; flex-direction: column; gap: 2px; min-width: 100px; }
+.date-field label { font-size: 10px; font-weight: 600; }
+.date-field input { border: none; border-bottom: 1px solid #555; font-family: var(--font); font-size: 11.5px; outline: none; direction: ltr; }
+.text-field { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 120px; }
+.text-field label { font-size: 10px; font-weight: 600; }
+.text-field input { border: none; border-bottom: 1px solid #555; font-family: var(--font); font-size: 11.5px; outline: none; }
+
+/* Page footer */
+.page-footer { position: absolute; bottom: 5mm; right: 12mm; left: 12mm; border-top: 1.5px solid var(--blue); padding-top: 3px; display: flex; justify-content: space-between; font-size: 8.5px; color: #666; }
+
+/* Bordered section wrapper */
+.section-body { border: 1px solid var(--border); border-top: none; }
+
+@media print { .controls { display: none; } .page { margin: 0; box-shadow: none; } }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button class="btn btn-print" onclick="window.print()">הדפס</button>
+  <button class="btn btn-pdf" id="btnPdf" onclick="downloadPDF()">הורד PDF</button>
+  <button class="btn btn-clear" onclick="resetForm()">נקה טופס</button>
+</div>
+
+<!-- ═══════ PAGE 1 – פרטי המבוטח + רקע ═══════ -->
+<div class="page" id="page1">
+
+  <div class="page-header">
+    <div class="header-right">
+      <div class="org">המוסד לביטוח לאומי</div>
+      <div class="dept">מינהל הגמלאות<br>אגף נפגעי פעולות איבה</div>
+    </div>
+    <div class="header-center">
+      <div class="form-title">דיווח מרכזי חוסן</div>
+      <div class="form-sub">סיכום טיפול ובקשה לסדרה נוספת</div>
+    </div>
+    <div class="header-left">
+      <div class="form-num">טופס בל/589</div>
+      <div style="margin-top:3px; font-size:9px;">(11.2023)</div>
+    </div>
+  </div>
+
+  <!-- פרטי המבוטח -->
+  <div class="sec-title">פרטי המבוטח</div>
+  <table class="ftable">
+    <colgroup>
+      <col style="width:13%"><col style="width:22%">
+      <col style="width:12%"><col style="width:22%">
+      <col style="width:12%"><col>
+    </colgroup>
+    <tr>
+      <td class="lbl">שם משפחה</td>
+      <td><input type="text" id="family_name"></td>
+      <td class="lbl">שם פרטי</td>
+      <td><input type="text" id="first_name"></td>
+      <td class="lbl">מספר זהות</td>
+      <td><input type="text" id="id_num" maxlength="9" dir="ltr"></td>
+    </tr>
+    <tr>
+      <td class="lbl">רחוב / תא דואר</td>
+      <td><input type="text" id="street"></td>
+      <td class="lbl">מס' בית</td>
+      <td style="display:flex; gap:4px; align-items:center; padding:2px 6px;">
+        <input type="text" id="house_num" style="width:40%">
+        <span class="lbl" style="padding:2px 5px; background:var(--lbl); font-size:10px;">כניסה</span>
+        <input type="text" id="entrance" style="width:25%; border:none; border-bottom:1px solid #666; font-family:var(--font); font-size:11.5px; outline:none;">
+        <span class="lbl" style="padding:2px 5px; background:var(--lbl); font-size:10px;">דירה</span>
+        <input type="text" id="apt" style="width:25%; border:none; border-bottom:1px solid #666; font-family:var(--font); font-size:11.5px; outline:none;">
+      </td>
+      <td class="lbl">יישוב</td>
+      <td><input type="text" id="city"></td>
+    </tr>
+    <tr>
+      <td class="lbl">מיקוד</td>
+      <td><input type="text" id="zip" maxlength="7" dir="ltr"></td>
+      <td class="lbl">טלפון</td>
+      <td><input type="tel" id="phone" dir="ltr"></td>
+      <td class="lbl">תאריך לידה</td>
+      <td><input type="date" id="dob" dir="ltr"></td>
+    </tr>
+  </table>
+
+  <!-- פרטי האירוע -->
+  <div class="sec-title" style="margin-top:5px;">פרטי האירוע</div>
+  <table class="ftable">
+    <tr>
+      <td class="lbl" style="width:20%">מקום האירוע</td>
+      <td><input type="text" id="event_place"></td>
+      <td class="lbl" style="width:18%">תאריך האירוע</td>
+      <td style="width:20%"><input type="date" id="event_date" dir="ltr"></td>
+    </tr>
+    <tr>
+      <td class="lbl">פרטי האירוע</td>
+      <td colspan="3"><textarea id="event_desc" rows="2" style="width:100%;border:none;border-bottom:1px solid #555;font-family:var(--font);font-size:11px;outline:none;resize:none;background:transparent;line-height:1.8;"></textarea></td>
+    </tr>
+  </table>
+
+  <!-- פרטי הפגיעה -->
+  <div class="sec-title" style="margin-top:5px;">פרטי הפגיעה</div>
+  <div class="section-body">
+    <div class="yn-row">
+      <span class="yn-label">האם נפגע פיזית?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="phys_inj" value="no"> לא</label>
+        <label><input type="radio" name="phys_inj" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="phys_inj_detail"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">האם נפגעו קרובי משפחה?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="family_inj" value="no"> לא</label>
+        <label><input type="radio" name="family_inj" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="family_inj_detail"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">האם אובחן / טופל בעבר?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="prev_treat" value="no"> לא</label>
+        <label><input type="radio" name="prev_treat" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="prev_treat_detail"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">האם מטופל כיום והיכן?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="curr_treat" value="no"> לא</label>
+        <label><input type="radio" name="curr_treat" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="curr_treat_detail"></div>
+    </div>
+  </div>
+
+  <!-- רקע אישי -->
+  <div class="sec-title" style="margin-top:5px;">רקע אישי בקצרה</div>
+  <table class="ftable">
+    <tr>
+      <td class="lbl" style="width:14%">עיסוק</td>
+      <td><input type="text" id="occupation"></td>
+      <td class="lbl" style="width:14%">השכלה</td>
+      <td><input type="text" id="education"></td>
+    </tr>
+  </table>
+  <div class="section-body" style="border-top:1px solid var(--border);">
+    <div class="yn-row">
+      <span class="yn-label">משפחה (תומכת?)</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="family_sup" value="no"> לא</label>
+        <label><input type="radio" name="family_sup" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="family_sup_detail"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">קהילה (תומכת?)</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="community_sup" value="no"> לא</label>
+        <label><input type="radio" name="community_sup" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="community_sup_detail"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">הרגלים (עישון/פעילות גופנית/תזונה)</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="habits" value="no"> לא</label>
+        <label><input type="radio" name="habits" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="habits_detail"></div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>המוסד לביטוח לאומי · מינהל הגמלאות · אגף נפגעי פעולות איבה</span>
+    <span style="font-weight:700; color:var(--blue);">עמוד 1 מתוך 2</span>
+    <span>טופס בל/589 (11.2023)</span>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 2 – תיאור קליני ═══════ -->
+<div class="page" id="page2">
+
+  <div class="page-header">
+    <div class="header-right">
+      <div class="org">המוסד לביטוח לאומי</div>
+      <div class="dept">מינהל הגמלאות<br>אגף נפגעי פעולות איבה</div>
+    </div>
+    <div class="header-center">
+      <div class="form-title">דיווח מרכזי חוסן</div>
+      <div class="form-sub">סיכום טיפול ובקשה לסדרה נוספת</div>
+    </div>
+    <div class="header-left">
+      <div class="form-num">טופס בל/589</div>
+      <div style="margin-top:3px; font-size:9px;">(11.2023)</div>
+    </div>
+  </div>
+
+  <!-- תיאור קצר של התסמינים -->
+  <div class="sec-title">תיאור קצר של התסמינים</div>
+  <div class="section-body" style="padding:5px 8px;">
+    <textarea id="symptoms_desc" rows="4" style="width:100%;border:none;border-bottom:1px solid #555;font-family:var(--font);font-size:11px;outline:none;resize:none;background:transparent;line-height:1.8;"></textarea>
+  </div>
+
+  <!-- תיאור קליני – המשך -->
+  <div class="sec-title" style="margin-top:5px;">תיאור קליני – המשך</div>
+  <div class="section-body">
+    <div class="sev-row">
+      <span class="sev-label">חודרנות</span>
+      <div class="sev-radios">
+        <label><input type="radio" name="sev_intrusion" value="mild"> קל</label>
+        <label><input type="radio" name="sev_intrusion" value="mod"> בינוני</label>
+        <label><input type="radio" name="sev_intrusion" value="sev"> קשה</label>
+      </div>
+      <div class="sev-detail"><span>פירוט:</span><input type="text" id="sev_intrusion_d"></div>
+    </div>
+    <div class="sev-row">
+      <span class="sev-label">הימנעות</span>
+      <div class="sev-radios">
+        <label><input type="radio" name="sev_avoid" value="mild"> קל</label>
+        <label><input type="radio" name="sev_avoid" value="mod"> בינוני</label>
+        <label><input type="radio" name="sev_avoid" value="sev"> קשה</label>
+      </div>
+      <div class="sev-detail"><span>פירוט:</span><input type="text" id="sev_avoid_d"></div>
+    </div>
+    <div class="sev-row">
+      <span class="sev-label">שינויים בחשיבה ובמצב הרוח</span>
+      <div class="sev-radios">
+        <label><input type="radio" name="sev_cognition" value="mild"> קל</label>
+        <label><input type="radio" name="sev_cognition" value="mod"> בינוני</label>
+        <label><input type="radio" name="sev_cognition" value="sev"> קשה</label>
+      </div>
+      <div class="sev-detail"><span>פירוט:</span><input type="text" id="sev_cognition_d"></div>
+    </div>
+    <div class="sev-row">
+      <span class="sev-label">עוררות יתר</span>
+      <div class="sev-radios">
+        <label><input type="radio" name="sev_arousal" value="mild"> קל</label>
+        <label><input type="radio" name="sev_arousal" value="mod"> בינוני</label>
+        <label><input type="radio" name="sev_arousal" value="sev"> קשה</label>
+      </div>
+      <div class="sev-detail"><span>פירוט:</span><input type="text" id="sev_arousal_d"></div>
+    </div>
+    <div class="sev-row">
+      <span class="sev-label">תסמינים נוספים</span>
+      <div class="sev-radios">
+        <label><input type="radio" name="sev_other" value="mild"> קל</label>
+        <label><input type="radio" name="sev_other" value="mod"> בינוני</label>
+        <label><input type="radio" name="sev_other" value="sev"> קשה</label>
+      </div>
+      <div class="sev-detail"><span>פירוט:</span><input type="text" id="sev_other_d"></div>
+    </div>
+  </div>
+
+  <!-- פגיעה תפקודית -->
+  <div class="sec-title" style="margin-top:5px;">האם קיימת פגיעה תפקודית</div>
+  <div class="section-body">
+    <div class="yn-row">
+      <span class="yn-label">טיפול עצמי / הרגלים</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="func_self" value="no"> לא</label>
+        <label><input type="radio" name="func_self" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="func_self_d"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">עבודה / לימודים</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="func_work" value="no"> לא</label>
+        <label><input type="radio" name="func_work" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="func_work_d"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">בין אישי / משפחתי</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="func_social" value="no"> לא</label>
+        <label><input type="radio" name="func_social" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="func_social_d"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">האם חל שינוי בתסמינים לאורך הזמן?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="symptom_change" value="no"> לא</label>
+        <label><input type="radio" name="symptom_change" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="symptom_change_d"></div>
+    </div>
+  </div>
+
+  <!-- הערכה ותוכנית -->
+  <div class="sec-title" style="margin-top:5px;">הערכה, אבחנה וטיפול</div>
+  <div class="section-body">
+    <div class="ta-field">
+      <span class="ta-label">הערכה ואבחנה ראשונית של המטפל:</span>
+      <textarea id="assessment" rows="2"></textarea>
+    </div>
+    <div class="ta-field" style="display:flex; flex-direction:row; align-items:center; gap:10px; padding:4px 8px;">
+      <span style="font-size:11px; font-weight:600; white-space:nowrap;">תוצאות שאלון PCL5:</span>
+      <input type="text" class="inline-inp" id="pcl5" style="flex:1;">
+    </div>
+    <div class="ta-field">
+      <span class="ta-label">התערבות טיפולית שנעשתה ותוצאותיה (סוג הטיפול, פרטני/קבוצתי):</span>
+      <textarea id="intervention" rows="2"></textarea>
+    </div>
+    <div class="ta-field">
+      <span class="ta-label">תוכנית טיפולית להמשך (מסגרת וסוג טיפול):</span>
+      <textarea id="plan" rows="2"></textarea>
+    </div>
+    <div class="yn-row" style="border-bottom:none;">
+      <span class="yn-label">טיפול תרופתי</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="medication" value="no"> לא</label>
+        <label><input type="radio" name="medication" value="yes"> כן</label>
+      </div>
+      <div class="yn-detail"><span>פירוט:</span><input type="text" id="medication_d"></div>
+    </div>
+  </div>
+
+  <!-- למפונים מביתם -->
+  <div class="sec-title" style="margin-top:5px;">למפונים מביתם</div>
+  <div class="section-body">
+    <div class="yn-row">
+      <span class="yn-label">האם חזר לביתו?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="returned_home" value="yes"> כן</label>
+        <label><input type="radio" name="returned_home" value="no"> לא</label>
+      </div>
+      <div class="yn-detail"><input type="text" id="returned_home_d"></div>
+    </div>
+    <div class="yn-row">
+      <span class="yn-label">האם חזר לעבודה?</span>
+      <div class="yn-radios">
+        <label><input type="radio" name="returned_work" value="yes"> כן</label>
+        <label><input type="radio" name="returned_work" value="no"> לא</label>
+      </div>
+      <div class="yn-detail"><input type="text" id="returned_work_d"></div>
+    </div>
+  </div>
+
+  <!-- צרכים והערות -->
+  <div class="sec-title" style="margin-top:5px;">צרכים והערות</div>
+  <div class="section-body">
+    <div class="ta-field">
+      <span class="ta-label">צרכים דחופים:</span>
+      <textarea id="urgent_needs" rows="1"></textarea>
+    </div>
+    <div class="ta-field">
+      <span class="ta-label">הערות:</span>
+      <textarea id="notes" rows="1"></textarea>
+    </div>
+  </div>
+
+  <!-- חתימת מטפל -->
+  <div class="sec-title" style="margin-top:5px;">פרטי המטפל וחתימה</div>
+  <div class="section-body" style="padding:6px 8px;">
+    <div class="sig-row" style="padding:0; margin-bottom:6px;">
+      <div class="text-field"><label>שם המטפל:</label><input type="text" id="therapist_name"></div>
+      <div class="text-field"><label>מקצוע טיפולי:</label><input type="text" id="therapist_prof"></div>
+      <div class="date-field"><label>תאריך:</label><input type="date" id="sig_date"></div>
+    </div>
+    <div class="sig-row" style="padding:0;">
+      <div class="sig-field">
+        <label>חתימה:</label>
+        <div class="canvas-wrap"><canvas id="sig_therapist" width="240" height="60"></canvas></div>
+        <button class="sig-clear" onclick="clearSig('sig_therapist')">נקה</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>המוסד לביטוח לאומי · מינהל הגמלאות · אגף נפגעי פעולות איבה</span>
+    <span style="font-weight:700; color:var(--blue);">עמוד 2 מתוך 2</span>
+    <span>טופס בל/589 (11.2023)</span>
+  </div>
+</div>
+
+<script>
+function initPad(id) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  let drawing = false, last = {};
+  const getPos = (e, c) => {
+    const r = c.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return { x: (src.clientX - r.left) * (c.width / r.width), y: (src.clientY - r.top) * (c.height / r.height) };
+  };
+  canvas.addEventListener('mousedown', e => { drawing = true; last = getPos(e, canvas); });
+  canvas.addEventListener('mousemove', e => { if (!drawing) return; const p = getPos(e, canvas); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; });
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('mouseleave', () => drawing = false);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; last = getPos(e, canvas); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!drawing) return; const p = getPos(e, canvas); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; }, { passive: false });
+  canvas.addEventListener('touchend', () => drawing = false);
+}
+function clearSig(id) { const c = document.getElementById(id); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+
+function resetForm() {
+  if (!confirm('לאפס את כל הטופס?')) return;
+  document.querySelectorAll('input[type="text"], input[type="tel"], input[type="date"]').forEach(el => el.value = '');
+  document.querySelectorAll('textarea').forEach(el => el.value = '');
+  document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+  clearSig('sig_therapist');
+  document.getElementById('sig_date').value = new Date().toISOString().split('T')[0];
+}
+
+async function downloadPDF() {
+  const btn = document.getElementById('btnPdf');
+  btn.disabled = true; btn.textContent = 'מכין...';
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  for (let i = 1; i <= 2; i++) {
+    const el = document.getElementById('page' + i);
+    const canvas = await html2canvas(el, { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff' });
+    if (i > 1) pdf.addPage();
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+  }
+  pdf.save('form-589-chusen.pdf');
+  btn.disabled = false; btn.textContent = 'הורד PDF';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initPad('sig_therapist');
+  document.getElementById('sig_date').value = new Date().toISOString().split('T')[0];
+});
+</script>
+</body>
+</html>
